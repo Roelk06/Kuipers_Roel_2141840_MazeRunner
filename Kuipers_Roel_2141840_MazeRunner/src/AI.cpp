@@ -1,15 +1,16 @@
 // name: AI.cpp
 #include "AI.h"
 
-struct Node{
-	Position pos;
-	int g;
-	int f;
+namespace{
+	struct Node{
+		Position pos;
+		int fScore;
 
-	bool operator>(const Node& other) const{
-		return f > other.f;
-	}
-};
+		bool operator>(const Node& other) const{
+			return fScore > other.fScore;
+		}
+	};
+}
 
 int AI::getDistance(Position a, Position b){
 	return abs(a.row - b.row) + abs(a.col - b.col);
@@ -79,7 +80,7 @@ char AI::findNextStepAStar(Game& game, Position start, Position target, bool avo
 	}
 
 	gScore[start.row][start.col] = 0;
-	openSet.push({start, 0, getDistance(start, target)});
+	openSet.push({start, getDistance(start, target)});
 
 	int dRow[4] = {-1, 1, 0, 0};
 	int dCol[4] = {0, 0, -1, 1};
@@ -118,7 +119,7 @@ char AI::findNextStepAStar(Game& game, Position start, Position target, bool avo
 				gScore[next.row][next.col] = tentativeG;
 				cameFrom[next.row][next.col] = current.pos;
 				int f = tentativeG + getDistance(next, target);
-				openSet.push({next, tentativeG, f});
+				openSet.push({next, f});
 			}
 		}
 	}

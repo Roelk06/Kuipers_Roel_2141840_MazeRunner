@@ -18,6 +18,7 @@ class Game{
 		void collectTreasure();
 		bool canEnemyMoveTo(Position position);
 		int getDistance(Position a, Position b);
+		Position findNextStepAStar(Position start, Position goal);
 		void moveEnemy(Enemy& enemy, bool isSmart);
 		void checkCollision();
 		void checkExit();

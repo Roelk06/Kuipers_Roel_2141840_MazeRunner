@@ -145,8 +145,87 @@ bool Game::canEnemyMoveTo(Position position){
 
 }
 
+namespace{
+	struct Node{
+		Position pos;
+		int fScore;
+
+		bool operator>(const Node& other) const{
+			return fScore > other.fScore;
+		}
+	};
+}
+
 int Game::getDistance(Position a, Position b){
 	return abs(a.row - b.row) + abs(a.col - b.col);
+}
+
+Position Game::findNextStepAStar(Position start, Position target){
+	if(start.row == target.row && start.col == target.col) return start;
+
+	priority_queue<Node, vector<Node>, greater<Node>> openSet;
+	int gScore[SIZE][SIZE];
+	Position cameFrom[SIZE][SIZE];
+	bool closed[SIZE][SIZE];
+
+	for(int r=0; r<SIZE; r++){
+		for(int c=0; c<SIZE; c++){
+			gScore[r][c] = 9999;
+			cameFrom[r][c] = {-1, -1};
+			closed[r][c] = false;
+		}
+	}
+
+	gScore[start.row][start.col] = 0;
+	openSet.push({start, getDistance(start, target)});
+
+	int dRow[4] = {-1, 1, 0, 0};
+	int dCol[4] = {0, 0, -1, 1};
+	bool found = false;
+
+	while(!openSet.empty()){
+		Node current = openSet.top();
+		openSet.pop();
+
+		int r = current.pos.row;
+		int c = current.pos.col;
+
+		if(closed[r][c]) continue;
+		closed[r][c] = true;
+
+		if(r == target.row && c == target.col){
+			found = true;
+			break;
+		}
+
+		for(int i=0; i<4; i++){
+			Position next = {r + dRow[i], c + dCol[i]};
+
+			if(next.row < 0 || next.row >= SIZE || next.col < 0 || next.col >= SIZE) continue;
+			if(closed[next.row][next.col]) continue;
+			if(!canEnemyMoveTo(next)) continue;
+
+
+			int tentativeG = gScore[r][c] + 1;
+			if(tentativeG < gScore[next.row][next.col]){
+				gScore[next.row][next.col] = tentativeG;
+				cameFrom[next.row][next.col] = current.pos;
+				int f = tentativeG + getDistance(next, target);
+				openSet.push({next, f});
+			}
+		}
+	}
+
+	if(!found){
+		return start;
+	}
+
+	Position step = target;
+		while(!(cameFrom[step.row][step.col].row == start.row && cameFrom[step.row][step.col].col == start.col)){
+			step = cameFrom[step.row][step.col];
+		}
+
+	return step;
 }
 
 void Game::moveEnemy(Enemy& enemy, bool isSmart){
@@ -165,19 +244,9 @@ void Game::moveEnemy(Enemy& enemy, bool isSmart){
 		}
 	}
 	if(count>0){
-		if(isSmart && (rand() % 100 < 75)){
-			Position playerPos = player.getPosition();
-			int bestIndex = 0;
-			int minDistance = 9999;
-
-			for(int i=0; i<count; i++){
-				int dist = getDistance(options[i], playerPos);
-				if(dist < minDistance){
-					minDistance = dist;
-					bestIndex = i;
-				}
-			}
-			enemy.setPosition(options[bestIndex]);
+		if(isSmart && (rand() % 100 < 85)){
+			Position nextStep = findNextStepAStar(enemy.getPosition(), player.getPosition());
+			enemy.setPosition(nextStep);
 		}else{
 			enemy.setPosition(options[rand() % count]);
 		}
