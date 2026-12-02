@@ -1,5 +1,14 @@
-// name: Maze.cpp
+/*
+ * @file Maze.cpp
+ * @brief Implements file loading, validation, procedural generation, and grid queries.
+ * @author Roel Kuipers
+ */
+
 #include "Maze.h"
+
+// =========================
+// File Loading & Validation
+// =========================
 
 void Maze::load(const string& filename){
 	ifstream file(filename);
@@ -13,6 +22,8 @@ void Maze::load(const string& filename){
 		if(row==SIZE){
 			throw string("The maze has way too many rows!");
 		}
+
+		// Strip trailing carriage return so CRLF files load cleanly.
 		int length = line.size();
 		if(length>0 && line[length-1] == '\r'){
 			length = length-1;
@@ -20,6 +31,7 @@ void Maze::load(const string& filename){
 		if(length!=SIZE){
 			throw string("A row of this maze is not large enough!");
 		}
+
 		for (int col=0; col<SIZE; col++){
 			grid[row][col] = line[col];
 		}
@@ -28,7 +40,10 @@ void Maze::load(const string& filename){
 	if(row!=SIZE){
 		throw string ("The maze does not have enough rows!");
 	}
+
 	validate();
+
+	// Clear dynamic entity markers from the static grid now that their start positions are recorded.
 	grid[playerStart.row][playerStart.col] = '.';
 	for(int i=0; i<NUM_ENEMIES; i++){
 		grid[enemyStarts[i].row][enemyStarts[i].col] = '.';
@@ -63,10 +78,15 @@ void Maze::validate(){
 			}
 		}
 	}
+
 	if(players != 1 || treasures != 5 || enemies != 3 || exits != 1){
 		throw string("The maze must contain exactly 1 player, 5 treasures, 3 enemies and 1 exit");
 	}
 }
+
+// ==========================
+// Procedural Maze Generation
+// ==========================
 
 int Maze::getDistance(Position a, Position b){
 	return abs(a.row - b.row) + abs(a.col - b.col);
@@ -99,6 +119,7 @@ vector<Position> Maze::collectReachableCells(Position start){
 		}
 	}
 
+	// Seal off any unreachable floor pockets with walls so no entity can ever be isolated.
 	for(int r=1; r<SIZE - 1; r++){
 		for(int c=1; c<SIZE - 1; c++){
 			if(grid[r][c] == '.' && !visited[r][c]){
@@ -115,6 +136,7 @@ void Maze::generate(){
 	int dRow[4] = {-1, 1, 0, 0};
 	int dCol[4] = {0, 0, -1, 1};
 
+	// Retry generation until the connected open area is large enough for good gameplay.
 	do{
 		for(int r=0; r<SIZE; r++){
 			for(int c=0; c<SIZE; c++){
@@ -126,6 +148,7 @@ void Maze::generate(){
 			}
 		}
 
+		// Scatter interior walls and occasionally extend the by 1 tile to form short corridors.
 		for(int r=1; r<SIZE - 1; r++){
 			for(int c=1; c<SIZE - 1; c++){
 				if(rand() % 100 < 15){
@@ -144,9 +167,9 @@ void Maze::generate(){
 
 		grid[1][1] = '.';
 		emptyCells = collectReachableCells({1, 1});
-
 	}while(emptyCells.size() < 100);
 
+	// Fisher-Yates shuffle so entity placement is uniformly randomized across reachable cells.
 	int n = emptyCells.size();
 	for(int i = n - 1; i>0; --i){
 		int j = rand() % (i + 1);
@@ -160,6 +183,7 @@ void Maze::generate(){
 	playerStart = emptyCells[0];
 	used[0] = true;
 
+	// Place the exit at least 12 tiles from the player (or at the farthest available cell).
 	int exitIdx = -1;
 	int maxDist = -1;
 	for(int i=0; i<n; i++){
@@ -177,6 +201,7 @@ void Maze::generate(){
 	used[exitIdx] = true;
 	grid[emptyCells[exitIdx].row][emptyCells[exitIdx].col] = 'X';
 
+	// Spread treasures at least 4 tiles apart so they don't cluser in one corner.
 	vector<Position> placedTreasures;
 	for(int t=0; t < NUM_TREASURES; t++){
 		int pickIdx = -1;
@@ -204,6 +229,7 @@ void Maze::generate(){
 		grid[emptyCells[pickIdx].row][emptyCells[pickIdx].col] = 'T';
 	}
 
+	// Keep enemies at least 5 tiles from playerStart to avoid unfair instant collisions.
 	for(int e=0; e<NUM_ENEMIES; e++){
 		int pickIdx = -1;
 		for(int i=0; i<n; i++){
@@ -221,6 +247,10 @@ void Maze::generate(){
 		enemyStarts[e] = emptyCells[pickIdx];
 	}
 }
+
+// ==========================
+// Constructor & Grid Queries
+// ==========================
 
 Maze::Maze(){
 	playerStart.row = 0;

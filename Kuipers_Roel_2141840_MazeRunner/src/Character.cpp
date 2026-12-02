@@ -1,4 +1,9 @@
-// name: Character.cpp
+/*
+ * @file Character.cpp
+ * @brief Implements Character position tracking and checking for cell occupancy.
+ * @author Roel Kuipers
+ */
+
 #include "Character.h"
 
 Character::Character(){

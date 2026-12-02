@@ -1,4 +1,9 @@
-// name: Player.cpp
+/*
+ * @file Player.cpp
+ * @brief Implements state initialisation and updates for the Player class.
+ * @author Roel Kuipers
+ */
+
 #include "Player.h"
 
 Player::Player(): Character(){

@@ -1,5 +1,14 @@
-// name: Game.
+/*
+ * @file Game.cpp
+ * @brief Implements turn execution, player/enemy movement, A* enemy pathfinding, and game summaries.
+ * @author Roel Kuipers
+ */
+
 #include "Game.h"
+
+// ======================
+// Initialization & Setup
+// ======================
 
 Game::Game(){
 	message = "";
@@ -25,24 +34,32 @@ void Game::generate(){
 	message = "";
 }
 
+// =======================
+// Turns & Player Movement
+// =======================
+
 bool Game::playTurn(char direction){
 	message = "";
+
+	// Invalid moves do not cause a turn or trigger enemy movement.
 	if(!movePlayer(direction)){
 		message = "Invalid move, you stay where you are!";
 		return false;
 	}
+
 	collectTreasure();
 	checkCollision();
 	checkExit();
 
+	// Enemies only move if the player hasn't already won.
 	if(!won){
 		for(int i=0; i<NUM_ENEMIES; i++){
+			// Enemmy 0 acts as a 'hunter', the remaining enemies remain random.
 			bool isSmart = (i==0);
 			moveEnemy(enemies[i], isSmart);
 			checkCollision();
 		}
 	}
-
 
 	turns++;
 	return true;
@@ -66,9 +83,12 @@ bool Game::movePlayer(char direction){
 	Position current = player.getPosition();
 	Position next = nextPosition(direction);
 
+	// Reject unrecognized keys where nextPosition remains the same.
 	if(next.row == current.row && next.col == current.col){
 		return false;
 	}
+
+	// Check bounds fore isWall() to avoid out of bounds array acces.
 	if(!maze.isInside(next) || maze.isWall(next)){
 		return false;
 	}
@@ -76,10 +96,12 @@ bool Game::movePlayer(char direction){
 	return true;
 }
 
+// ==========================
+// Board Queries & Game Rules
+// ==========================
+
 char Game::getSymbol(int row, int col) const{
-	Position here;
-	here.row = row;
-	here.col = col;
+	Position here = {row, col};
 	Position position = player.getPosition();
 	if(row == position.row && col == position.col){
 		return 'P';
@@ -137,19 +159,27 @@ bool Game::canEnemyMoveTo(Position position){
 	if(!maze.isInside(position) || maze.isWall(position)){
 		return false;
 	}
+
+	// Keep the player's starting cell safe so respawns don't trigger a collision.
 	Position start = maze.getPlayerStart();
 	if(position.row == start.row && position.col == start.col){
 		return false;
 	}
-	return !isEnemyAt(position);
 
+	// Prevent enemies from stacking on top of each other.
+	return !isEnemyAt(position);
 }
+
+// =========================
+// Enemy AI & A* Pathfinding
+// =========================
 
 namespace{
 	struct Node{
 		Position pos;
 		int fScore;
 
+		// Reversed comparision so priority_queue with greater pops the lowest f-score first.
 		bool operator>(const Node& other) const{
 			return fScore > other.fScore;
 		}
@@ -190,6 +220,7 @@ Position Game::findNextStepAStar(Position start, Position target){
 		int r = current.pos.row;
 		int c = current.pos.col;
 
+		// Ignore stale queue entries for cells already finalized with a better score.
 		if(closed[r][c]) continue;
 		closed[r][c] = true;
 
@@ -220,6 +251,7 @@ Position Game::findNextStepAStar(Position start, Position target){
 		return start;
 	}
 
+	// Trace back to the cell directly adjacent to start.
 	Position step = target;
 		while(!(cameFrom[step.row][step.col].row == start.row && cameFrom[step.row][step.col].col == start.col)){
 			step = cameFrom[step.row][step.col];
@@ -243,7 +275,9 @@ void Game::moveEnemy(Enemy& enemy, bool isSmart){
 			count++;
 		}
 	}
+
 	if(count>0){
+		// Smart enemy pursues via A* 85% of the time, else random behaviour to keep it fair and avoid stalemates.
 		if(isSmart && (rand() % 100 < 85)){
 			Position nextStep = findNextStepAStar(enemy.getPosition(), player.getPosition());
 			enemy.setPosition(nextStep);
@@ -252,6 +286,10 @@ void Game::moveEnemy(Enemy& enemy, bool isSmart){
 		}
 	}
 }
+
+// =======================
+// State Getters & Summary
+// =======================
 
 Player& Game::getPlayer() {
     return player;

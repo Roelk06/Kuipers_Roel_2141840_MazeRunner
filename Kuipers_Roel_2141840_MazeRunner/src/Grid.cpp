@@ -1,4 +1,9 @@
-// name: Grid.cpp
+/*
+ * @file Grid.cpp
+ * @brief Implements creation and visual updates every turn for the 20x20 FLTK Block grid.
+ * @author Roel Kuipers
+ */
+
 #include "Grid.h"
 
 Grid::Grid(int x, int y, const Game& game): Fl_Box(x, y, GRID_SIZE, GRID_SIZE) {

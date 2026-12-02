@@ -1,16 +1,30 @@
-// name: GameWindow.cpp
+/*
+ * @file GameWindow.cpp
+ * @brief Implements the FLTK game window, keyboard handling, AI timer loop, and final summary.
+ * @author Roel Kuipers
+ */
+
 #include "GameWindow.h"
+
+// ==============================
+// Initialisation & AI Timer Loop
+// ==============================
 
 GameWindow::GameWindow(Game& game, bool aiMode): Fl_Window(100, 100, 640, 710, "MazeRunner"), game(game), aiMode(aiMode){
 	grid = new Grid(20, 20, game);
+
 	status = new Fl_Box(20, 630, GRID_SIZE, 35);
 	status->labelfont(FL_BOLD);
+
 	message = new Fl_Box(20, 660, GRID_SIZE, 35);
+
+	// Created after the grid so FLTK draws the summary overlay on top of the maze.
 	summary = new Fl_Box(140, 170, 360, 300);
 	summary->box(FL_BORDER_BOX);
 	summary->color(fl_rgb_color(30, 30, 30));
 	summary->labelsize(18);
 	summary->hide();
+
 	end();
 	updateStatus();
 
@@ -20,6 +34,7 @@ GameWindow::GameWindow(Game& game, bool aiMode): Fl_Window(100, 100, 640, 710, "
 }
 
 void GameWindow::aiTimerCallback(void* userdata){
+	// FLTK timers require a plain function pointer, so recover the window instance from userdata.
 	GameWindow* window = static_cast<GameWindow*>(userdata);
 	window->stepAI();
 }
@@ -41,12 +56,18 @@ void GameWindow::stepAI(){
 	}
 }
 
+// ================================
+// Status, Summary & Input Handling
+// ================================
+
 void GameWindow::updateStatus(){
 	const Player& player = game.getPlayer();
 	string text = "Score: " + to_string(player.getScore())
                         + "     Lives: " + to_string(player.getLives())
                         + "     Treasure: " + to_string(player.getTreasuresCollected())
                         + "/" + to_string(NUM_TREASURES);
+
+	// copy_label() stores an internal copy so the local string can safely go out of scope.
 	status->copy_label(text.c_str());
 
 	if(game.isOver()){
@@ -82,7 +103,7 @@ void GameWindow::showSummary(){
 
 	ofstream file("last_run.txt");
 	if(file){
-		game.writeSummary(file, "Human");
+		game.writeSummary(file, mode);
 	}
 }
 
@@ -98,7 +119,7 @@ int GameWindow::handle(int event){
 			if(game.isOver()){
 				showSummary();
 			}
-			return 1;
+			return 1; // Markt the key event as handled.
 		}
 	}
 	return Fl_Window::handle(event);

@@ -1,4 +1,9 @@
-// name: Block.cpp
+/*
+ * @file Block.cpp
+ * @brief Implements visuals and redrawing for FLTK maze cells.
+ * @author Roel Kuipers
+ */
+
 #include "Block.h"
 
 Block::Block(int x, int y, char symbol): Fl_Box(x, y, BLOCK_SIZE, BLOCK_SIZE){
@@ -8,6 +13,8 @@ Block::Block(int x, int y, char symbol): Fl_Box(x, y, BLOCK_SIZE, BLOCK_SIZE){
 
 void Block::setSymbol(char symbol){
 	this->symbol = symbol;
+
+	// Reset label before applying a new style so old entities don't linger.
 	this->label("");
 	this->labelcolor(FL_BLACK);
 
@@ -28,6 +35,8 @@ void Block::setSymbol(char symbol){
 	}else{
 		this->color(FL_WHITE);
 	}
+
+	// Notifies FLTK that a cell's appearacne changed.
 	this->redraw();
 }
 

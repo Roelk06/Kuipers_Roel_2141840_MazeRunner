@@ -1,4 +1,9 @@
-// name: Main.cpp
+/*
+ * @file Main.cpp
+ * @brief Entry for MazeRunner, handles startup menu choices and launches the FLTK window.
+ * @author Roel Kuipers
+ */
+
 #include <iostream>
 #include "Game.h"
 #include "GameWindow.h"
@@ -6,6 +11,7 @@
 #include <cstdlib>
 
 int main(){
+	// Seed the RNG once so maze generation and enemy movement vary each run.
 	srand(time(0));
 	Game game;
 
@@ -15,8 +21,6 @@ int main(){
 
 	int mazeChoice;
 	cin >> mazeChoice;
-
-
 
 	if(mazeChoice == 1){
 		string filename;
@@ -41,6 +45,7 @@ int main(){
 	cin >> modeChoice;
 	bool aiMode = (modeChoice == 2);
 
+	// Hand control over to FLTK's event loop, GameWindow handles input or AI timer ticks.
 	GameWindow* window = new GameWindow(game, aiMode);
 	window->show();
 	return Fl::run();

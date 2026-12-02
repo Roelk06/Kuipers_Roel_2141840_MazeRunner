@@ -1,4 +1,9 @@
-// name: AI.cpp
+/**
+ * @file AI.cpp
+ * @brief Implements the AI algorithm's target selection, A* pathfinding, and fallback evasion logic.
+ * @author Roel Kuipers
+ */
+
 #include "AI.h"
 
 namespace{
@@ -6,11 +11,16 @@ namespace{
 		Position pos;
 		int fScore;
 
+		// Reversed comparision so priority_queue with greater pops the lowest f-score first.
 		bool operator>(const Node& other) const{
 			return fScore > other.fScore;
 		}
 	};
 }
+
+// =========================
+// Distance & Target Helpers
+// =========================
 
 int AI::getDistance(Position a, Position b){
 	return abs(a.row - b.row) + abs(a.col - b.col);
@@ -20,6 +30,7 @@ bool AI::isDangerCell(Game& game, Position pos, bool avoidAdjacent){
 	if(game.isEnemyAt(pos)){
 		return true;
 	}
+
 	if(avoidAdjacent){
 		int dRow[4] = {-1, 1, 0, 0};
 		int dCol[4] = {0, 0, -1, 1};
@@ -36,6 +47,7 @@ bool AI::isDangerCell(Game& game, Position pos, bool avoidAdjacent){
 }
 
 Position AI::chooseTarget(Game& game, Position start){
+	// Only head for the exit when all treasures have been collected.
 	char goalSymbol = (game.getTreasuresLeft() > 0) ? 'T' : 'X';
 	Position bestTarget = start;
 	int minDist = 9999;
@@ -62,6 +74,10 @@ char AI::posToDirection(Position from, Position to){
 	if(to.col > from.col) return 'd';
 	return '\0';
 }
+
+// ==============================
+// A* Pathfinding & Turn Decision
+// ==============================
 
 char AI::findNextStepAStar(Game& game, Position start, Position target, bool avoidAdjacent){
 	if(start.row == target.row && start.col == target.col) return '\0';
@@ -93,6 +109,7 @@ char AI::findNextStepAStar(Game& game, Position start, Position target, bool avo
 		int r = current.pos.row;
 		int c = current.pos.col;
 
+		// Ignore stale queue entries for cells already finalized with a better score.
 		if(closed[r][c]) continue;
 		closed[r][c] = true;
 
@@ -109,6 +126,8 @@ char AI::findNextStepAStar(Game& game, Position start, Position target, bool avo
 			if(game.getSymbol(next.row, next.col) == '#') continue;
 			if(game.isEnemyAt(next)) continue;
 
+			// Penalize cells next to enemies rather than blocking them,
+			// so the AI detours when possible but can still move past if forced.
 			int stepCost = 1;
 			if(avoidAdjacent && isDangerCell(game, next, true)){
 				stepCost = 15;
@@ -126,6 +145,8 @@ char AI::findNextStepAStar(Game& game, Position start, Position target, bool avo
 
 	if(!found) return '\0';
 
+	// Trace back to the cell directly adjacent to start. Enemies move every turn,
+	// so only the first step of the path is needed for re-planning.
 	Position step = target;
 	while(!(cameFrom[step.row][step.col].row == start.row && cameFrom[step.row][step.col].col == start.col)){
 		step = cameFrom[step.row][step.col];
@@ -138,16 +159,19 @@ char AI::getNextMove(Game& game){
 	Position start = game.getPlayer().getPosition();
 	Position target = chooseTarget(game, start);
 
+	// 1: Prefer a path that keeps a buffer away from enemies.
 	char move = findNextStepAStar(game, start, target, true);
 	if(move != '\0'){
 		return move;
 	}
 
+	// 2: Allows passing next to enemies if nu buffered route exists.
 	move = findNextStepAStar(game, start, target, false);
 	if(move != '\0'){
 		return move;
 	}
 
+	// 3: Target is completely cut off, step towards the neighbor farthest from any enemy.
 	int dRow[4] = {-1, 1, 0, 0};
 	int dCol[4] = {0, 0, -1, 1};
 	char dirs[4] = {'w', 's', 'a', 'd'};
