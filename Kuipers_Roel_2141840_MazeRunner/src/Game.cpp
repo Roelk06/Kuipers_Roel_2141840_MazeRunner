@@ -317,9 +317,9 @@ bool Game::hasWon(){
 void Game::writeSummary(ostream& out, string mode){
 	string result = "STOPPED";
 	if(won){
-		result = "YOU WIN";
+		result = "YOU WON";
 	}else if(player.getLives() <= 0){
-		result = "YOU LOSE";
+		result = "YOU LOST";
 	}
 	out << "        GAME OVER" << endl;
 	out << endl;

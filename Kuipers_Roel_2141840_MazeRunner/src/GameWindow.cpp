@@ -83,7 +83,7 @@ void GameWindow::updateStatus(){
 
 void GameWindow::showSummary(){
 	Player& player = game.getPlayer();
-	string result = game.hasWon() ? "YOU WIN" : "YOU LOSE";
+	string result = game.hasWon() ? "YOU WON" : "YOU LOST";
 	string mode = aiMode ? "AI" : "Human";
 	string text = result + "\n\n"
 			+ "Mode: " + mode + "\n\n"
@@ -119,7 +119,7 @@ int GameWindow::handle(int event){
 			if(game.isOver()){
 				showSummary();
 			}
-			return 1; // Markt the key event as handled.
+			return 1; // Marks the key event as handled.
 		}
 	}
 	return Fl_Window::handle(event);
